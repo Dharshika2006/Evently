@@ -75,3 +75,16 @@ class EventResponse(BaseModel):
 
 class AddSeatsRequest(BaseModel):
     seats: Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]
+
+
+class BookingRequest(BaseModel):
+    tickets: Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]
+
+
+class BookingResponse(BaseModel):
+    id: int
+    event: EventResponse
+    ticket_count: int
+    total_price: Decimal
+    booked_at: datetime
+    status: Literal["confirmed", "cancelled"]
