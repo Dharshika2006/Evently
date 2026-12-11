@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+.venv/
+.phase-tools/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.coverage
+*.sqlite3*
+*.db*
+*.log

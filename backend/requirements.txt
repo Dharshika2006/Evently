@@ -1,0 +1,11 @@
+fastapi>=0.115,<0.129
+uvicorn>=0.34,<1
+SQLAlchemy>=2.0,<2.1
+pydantic[email]>=2.10,<3
+python-dotenv>=1.0,<2
+PyJWT>=2.10,<3
+pwdlib[argon2]>=0.2,<1
+httpx>=0.28,<0.29
+pytest>=8,<10
+pytest-cov>=6,<8
+pytest-html>=4,<5
