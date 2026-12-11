@@ -3,7 +3,6 @@ from datetime import timedelta
 import pytest
 
 from database import utc_now
-from models import Event
 
 EVENTS = "/api/events"
 
@@ -19,23 +18,6 @@ def event_payload():
         "ticket_price": 799,
         "seats_available": 42,
     }
-
-
-@pytest.fixture
-def seed_event(db_session):
-    def seed(code, name="Indie Music Festival", venue="HITEX, Hyderabad",
-             category="Music", days=7, price=799, seats=42):
-        with db_session.begin() as session:
-            event = Event(
-                event_code=code, name=name, venue=venue, category=category,
-                date_time=utc_now() + timedelta(days=days),
-                ticket_price=price * 100, seats_available=seats,
-            )
-            session.add(event)
-            session.flush()
-            return event.id
-
-    return seed
 
 
 @pytest.mark.parametrize("method,path", [

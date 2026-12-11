@@ -1,11 +1,13 @@
+from datetime import timedelta
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
 from auth import password_hasher
-from database import get_db, make_engine
+from database import get_db, make_engine, utc_now
 from main import create_app
-from models import User
+from models import Event, User
 
 
 @pytest.fixture
@@ -48,3 +50,20 @@ def login_as(client, db_session):
         return {"Authorization": f"Bearer {response.json()['access_token']}"}
 
     return login
+
+
+@pytest.fixture
+def seed_event(db_session):
+    def seed(code, name="Indie Music Festival", venue="HITEX, Hyderabad",
+             category="Music", days=7, price=799, seats=42):
+        with db_session.begin() as session:
+            event = Event(
+                event_code=code, name=name, venue=venue, category=category,
+                date_time=utc_now() + timedelta(days=days),
+                ticket_price=price * 100, seats_available=seats,
+            )
+            session.add(event)
+            session.flush()
+            return event.id
+
+    return seed
