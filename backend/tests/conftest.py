@@ -19,7 +19,8 @@ def db_session(db_engine):
 
 
 @pytest.fixture
-def client(db_engine, db_session):
+def client(db_engine, db_session, monkeypatch):
+    monkeypatch.setenv("EVENTLY_JWT_SECRET", "evently-test-secret-only-for-pytest")
     app = create_app(db_engine)
 
     def override_get_db():

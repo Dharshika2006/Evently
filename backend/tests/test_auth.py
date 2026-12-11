@@ -1,6 +1,11 @@
+import os
+from datetime import UTC, datetime, timedelta
+
+import jwt
 import pytest
 from sqlalchemy import select
 
+from auth import AdminUser
 from models import User
 
 REGISTER = "/api/auth/register"
@@ -51,3 +56,31 @@ def test_login_rejects_invalid_credentials(client, email):
     assert client.post(REGISTER, json=USER).status_code == 201
     response = client.post(LOGIN, json={"email": email, "password": "Incorrect-pass-42"})
     assert response.status_code == 401
+
+
+def test_admin_dependency_checks_token_expiration_and_database_role(client, db_session):
+    @client.app.get("/test-admin")
+    def admin_only(user: AdminUser):
+        return {"role": user.role}
+
+    assert client.get("/test-admin").status_code == 401
+
+    registration = client.post(REGISTER, json=USER)
+    assert registration.status_code == 201
+    user_id = registration.json()["id"]
+    login = client.post(LOGIN, json={"email": USER["email"], "password": USER["password"]})
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/test-admin", headers=headers).status_code == 403
+
+    with db_session() as session:
+        session.get(User, user_id).role = "admin"
+        session.commit()
+    assert client.get("/test-admin", headers=headers).json() == {"role": "admin"}
+
+    expired = jwt.encode(
+        {"sub": str(user_id), "exp": datetime.now(UTC) - timedelta(seconds=1)},
+        os.environ["EVENTLY_JWT_SECRET"],
+        algorithm="HS256",
+    )
+    assert client.get("/test-admin", headers={"Authorization": f"Bearer {expired}"}).status_code == 401
