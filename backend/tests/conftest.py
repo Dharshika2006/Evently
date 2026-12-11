@@ -2,8 +2,10 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
+from auth import password_hasher
 from database import get_db, make_engine
 from main import create_app
+from models import User
 
 
 @pytest.fixture
@@ -30,3 +32,19 @@ def client(db_engine, db_session, monkeypatch):
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def login_as(client, db_session):
+    def login(role="user", email="asha@example.com"):
+        password = "Example-pass-42"
+        with db_session.begin() as session:
+            session.add(User(
+                name="Asha Rao", email=email, role=role,
+                password_hash=password_hasher.hash(password),
+            ))
+        response = client.post("/api/auth/login", json={"email": email, "password": password})
+        assert response.status_code == 200
+        return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    return login
