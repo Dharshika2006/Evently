@@ -63,7 +63,7 @@ export default function MyBookings() {
         </div>
         : <ul className="booking-list">{bookings.map(({ event, ...booking }) => (
           <li key={booking.id} className="surface booking-card">
-            <EventArtwork category={event.category} small />
+            <EventArtwork category={event.category} eventCode={event.event_code} small />
             <div className="booking-details">
               <h2>{event.name}</h2>
               <p>{event.category} · {event.venue}</p>

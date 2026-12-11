@@ -11,3 +11,6 @@ These category and hero photos are illustrative and used under the [Pexels Licen
 | `sports.jpg` | [Stephen Leonardi](https://www.pexels.com/photo/intense-soccer-match-with-athletes-competing-for-ball-37335305/) |
 | `theatre.jpg` | [cottonbro studio](https://www.pexels.com/photo/three-people-acting-on-stage-6899787/) |
 | `crowd.jpg` | [Caleb Oquendo](https://www.pexels.com/photo/audience-looking-at-the-stage-7780108/) |
+| `acoustic.jpg` | [Emily MacDonald](https://www.pexels.com/photo/a-person-playing-the-acoustic-guitar-in-a-performance-with-a-band-10423281/) |
+| `design.jpg` | [Ketut Subiyanto](https://www.pexels.com/photo/people-having-a-meeting-4623461/) |
+| `night-run.jpg` | [VANNGO Ng](https://www.pexels.com/photo/group-of-marathon-runners-participating-at-night-38693240/) |

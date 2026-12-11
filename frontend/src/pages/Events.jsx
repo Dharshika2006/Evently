@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, CalendarDays, Search } from "lucide-react";
+import { ArrowDown, CalendarDays, Search, Ticket } from "lucide-react";
 import { api } from "../api";
 import EventCard from "../components/EventCard";
 import BookingModal from "../components/BookingModal";
@@ -78,7 +78,10 @@ export default function Events() {
           <p>From live music to local theatre, discover what’s happening near you.</p>
           <a href="#upcoming" className="button hero-button">Explore events <ArrowDown size={15} /></a>
         </div>
-        <img className="hero-photo" src={festival} alt="" fetchPriority="high" />
+        <div className="hero-media">
+          <img className="hero-photo" src={festival} alt="" fetchPriority="high" />
+          <span className="hero-stamp" aria-hidden="true"><Ticket size={21} /> Admit one</span>
+        </div>
       </section>
       <div className="filters" role="search" aria-label="Filter events">
         <label className="search-field">
