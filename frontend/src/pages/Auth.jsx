@@ -1,0 +1,66 @@
+import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { api } from "../api";
+import { Brand } from "../components/Navbar";
+
+export default function Auth({ onSignIn, expired }) {
+  const [register, setRegister] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    const { name, email, password } = Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setError("");
+    try {
+      if (register) {
+        await api("/auth/register", { method: "POST", body: { name, email, password } });
+        setRegister(false);
+      }
+      onSignIn(await api("/auth/login", { method: "POST", body: { email, password } }));
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="auth-layout">
+      <Brand />
+      <section className="surface auth-card">
+        <div className="auth-intro">
+          <h1>{register ? "Create your account" : "Welcome back"}</h1>
+          <p>{register ? "Find your next experience with Evently." : "Sign in to discover your next event."}</p>
+        </div>
+        {expired && <p className="notice" role="status">Your session expired. Sign in again to continue.</p>}
+        <form onSubmit={submit} className="form-stack">
+          {register && <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>}
+          <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
+          <div>
+            <label htmlFor="password">Password</label>
+            <div className="password-field">
+              <input id="password" name="password" type={visible ? "text" : "password"}
+                autoComplete={register ? "new-password" : "current-password"} required
+                minLength={register ? 8 : undefined} maxLength={128} />
+              <button type="button" className="icon-button" aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={17} /> : <Eye size={17} />}</button>
+            </div>
+          </div>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="button primary" disabled={busy}>
+            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <p className="auth-switch">
+          {register ? "Already have an account? " : "New here? "}
+          <button className="text-button" disabled={busy} onClick={() => {
+            setRegister(!register); setError(""); setVisible(false);
+          }}>{register ? "Sign in" : "Create an account"}</button>
+        </p>
+      </section>
+    </main>
+  );
+}
