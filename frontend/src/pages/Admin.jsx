@@ -84,7 +84,7 @@ export default function Admin() {
   return (
     <main className="admin-layout">
       <aside className="admin-sidebar" aria-label="Admin navigation">
-        <p>ADMIN PANEL</p>
+        <p>Admin panel</p>
         <Link to="/admin" className="selected" aria-current="page"><CalendarDays size={17} /> Events</Link>
         <Link to="/events"><ArrowUpRight size={17} /> View site</Link>
       </aside>

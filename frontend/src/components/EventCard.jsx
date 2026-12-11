@@ -1,6 +1,12 @@
-import { CalendarDays, Drama, MapPin, Mic, Monitor, Music, Trophy } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
+import conference from "../assets/events/conference.jpg";
+import crowd from "../assets/events/crowd.jpg";
+import entertainment from "../assets/events/entertainment.jpg";
+import music from "../assets/events/music.jpg";
+import sports from "../assets/events/sports.jpg";
+import theatre from "../assets/events/theatre.jpg";
 
-const categoryIcons = { music: Music, conference: Monitor, entertainment: Mic, sports: Trophy, theatre: Drama };
+const categoryPhotos = { music, conference, entertainment, sports, theatre };
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
@@ -8,13 +14,11 @@ export const money = (value) => currency.format(Number(value));
 export const dateLabel = (value) => dateFormat.format(new Date(value));
 
 export function EventArtwork({ category, small = false }) {
-  const key = category.toLowerCase();
-  const Icon = categoryIcons[key] || CalendarDays;
+  const key = category.trim().toLowerCase();
+  const photo = Object.hasOwn(categoryPhotos, key) ? categoryPhotos[key] : crowd;
   return (
-    <div className={`artwork art-${Object.hasOwn(categoryIcons, key) ? key : "default"}${small ? " art-small" : ""}`}>
-      {!small && <span>{category}</span>}
-      <Icon size={small ? 24 : 54} strokeWidth={1.4} aria-hidden="true" />
-    </div>
+    <img className={small ? "event-photo event-photo-small" : "event-photo"}
+      src={photo} alt="" loading="lazy" decoding="async" />
   );
 }
 
@@ -25,9 +29,10 @@ export default function EventCard({ event, onBook, now }) {
     <article className="surface event-card">
       <EventArtwork category={event.category} />
       <div className="event-content">
+        <p className="event-category">{event.category}</p>
         <h3>{event.name}</h3>
-        <p><MapPin size={15} />{event.venue}</p>
         <p><CalendarDays size={15} />{dateLabel(event.date_time)}</p>
+        <p><MapPin size={15} />{event.venue}</p>
         <p className={`availability${soldOut || started ? " unavailable" : ""}`}>
           {started ? "Event started" : soldOut ? "Sold out" : `${event.seats_available} seats left`}
         </p>

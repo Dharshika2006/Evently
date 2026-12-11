@@ -3,6 +3,7 @@ import { ArrowDown, CalendarDays, Search } from "lucide-react";
 import { api } from "../api";
 import EventCard from "../components/EventCard";
 import BookingModal from "../components/BookingModal";
+import festival from "../assets/events/festival.jpg";
 
 const emptyFilters = { term: "", category: "", days: "", price: "" };
 
@@ -73,11 +74,11 @@ export default function Events() {
     <main className="shell page">
       <section className="hero">
         <div className="hero-content">
-          <p>YOUR NEXT EXPERIENCE STARTS HERE</p>
-          <h1>Experiences worth showing up for.</h1>
-          <div>Discover, explore and book events you love.</div>
+          <h1>Find your next experience.</h1>
+          <p>From live music to local theatre, discover what’s happening near you.</p>
           <a href="#upcoming" className="button hero-button">Explore events <ArrowDown size={15} /></a>
         </div>
+        <img className="hero-photo" src={festival} alt="" fetchPriority="high" />
       </section>
       <div className="filters" role="search" aria-label="Filter events">
         <label className="search-field">
