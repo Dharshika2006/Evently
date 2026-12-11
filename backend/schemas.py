@@ -77,8 +77,17 @@ class AddSeatsRequest(BaseModel):
     seats: Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]
 
 
+TICKET_LIMIT = 6
+
+
 class BookingRequest(BaseModel):
-    tickets: Annotated[int, Field(strict=True, gt=0, le=2_147_483_647)]
+    tickets: Annotated[int, Field(strict=True, gt=0, le=TICKET_LIMIT)]
+
+
+class BookingAvailability(BaseModel):
+    seats_available: int
+    tickets_remaining: int
+    ticket_limit: int = TICKET_LIMIT
 
 
 class BookingResponse(BaseModel):

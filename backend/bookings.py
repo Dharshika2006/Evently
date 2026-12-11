@@ -2,15 +2,26 @@ from datetime import UTC
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import joinedload
 
 from auth import CurrentUser, Database
 from database import utc_now
 from models import Booking, Event
-from schemas import BookingRequest, BookingResponse, EventResponse
+from schemas import (
+    TICKET_LIMIT, BookingAvailability, BookingRequest, BookingResponse, EventResponse,
+)
 
 router = APIRouter(prefix="/api", tags=["bookings"])
+SQLITE_MAX_INTEGER = 2**63 - 1
+
+
+def confirmed_ticket_count(user_id: int, event_id: int):
+    return select(func.coalesce(func.sum(Booking.ticket_count), 0)).where(
+        Booking.user_id == user_id,
+        Booking.event_id == event_id,
+        Booking.status == "confirmed",
+    ).scalar_subquery()
 
 
 def booking_response(booking):
@@ -24,13 +35,36 @@ def booking_response(booking):
     )
 
 
+@router.get("/events/{event_id}/booking-availability", response_model=BookingAvailability)
+def booking_availability(event_id: int, db: Database, user: CurrentUser):
+    result = db.execute(
+        select(Event.seats_available, Event.date_time, confirmed_ticket_count(user.id, event_id))
+        .where(Event.id == event_id)
+    ).one_or_none()
+    if result is None:
+        raise HTTPException(404, "Event not found")
+    seats, starts_at, confirmed = result
+    return BookingAvailability(
+        seats_available=seats if starts_at > utc_now() else 0,
+        tickets_remaining=max(0, TICKET_LIMIT - confirmed),
+    )
+
+
 @router.post("/events/{event_id}/book", response_model=BookingResponse, status_code=201)
 def book_event(event_id: int, data: BookingRequest, db: Database, user: CurrentUser):
     now = utc_now()
-    # Make availability checks and seat reduction one database operation.
+    confirmed = confirmed_ticket_count(user.id, event_id)
+    max_unit_price = SQLITE_MAX_INTEGER // data.tickets
+    # SQLite serializes writers. Check seats and the user's allowance in the seat update.
     event = db.scalar(
         update(Event)
-        .where(Event.id == event_id, Event.date_time > now, Event.seats_available >= data.tickets)
+        .where(
+            Event.id == event_id,
+            Event.date_time > now,
+            Event.seats_available >= data.tickets,
+            confirmed <= TICKET_LIMIT - data.tickets,
+            Event.ticket_price <= max_unit_price,
+        )
         .values(seats_available=Event.seats_available - data.tickets)
         .returning(Event)
     )
@@ -40,7 +74,11 @@ def book_event(event_id: int, data: BookingRequest, db: Database, user: CurrentU
             raise HTTPException(404, "Event not found")
         if event.date_time <= now:
             raise HTTPException(409, "This event has already started")
-        raise HTTPException(409, "Not enough seats are available")
+        if event.seats_available < data.tickets:
+            raise HTTPException(409, "Not enough seats are available")
+        if event.ticket_price > max_unit_price:
+            raise HTTPException(409, "The booking total is too large")
+        raise HTTPException(409, f"You can book up to {TICKET_LIMIT} tickets per event")
 
     booking = Booking(
         user_id=user.id, event=event, ticket_count=data.tickets,
