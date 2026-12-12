@@ -1,18 +1,20 @@
 import os
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
+from uuid import uuid4
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import User
-from schemas import LoginRequest, LoginResponse, RegisterRequest, UserResponse
+from models import RevokedToken, User
+from schemas import SQLITE_MAX_INTEGER, LoginRequest, LoginResponse, RegisterRequest, UserResponse
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 password_hasher = PasswordHash.recommended()
@@ -32,7 +34,7 @@ def invalid_credentials():
     return HTTPException(401, "Invalid or expired credentials", headers={"WWW-Authenticate": "Bearer"})
 
 
-def current_user(
+def token_claims(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     db: Database,
 ):
@@ -41,13 +43,22 @@ def current_user(
     try:
         claims = jwt.decode(
             credentials.credentials, jwt_secret(), algorithms=["HS256"],
-            options={"require": ["exp", "sub"]},
+            options={"require": ["exp", "sub", "jti"]},
         )
         user_id = int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError):
         raise invalid_credentials() from None
 
-    user = db.get(User, user_id)
+    if not 1 <= user_id <= SQLITE_MAX_INTEGER or db.get(RevokedToken, claims["jti"]):
+        raise invalid_credentials()
+    return claims
+
+
+TokenClaims = Annotated[dict, Depends(token_claims)]
+
+
+def current_user(claims: TokenClaims, db: Database):
+    user = db.get(User, int(claims["sub"]))
     if user is None:
         raise invalid_credentials()
     return user
@@ -90,8 +101,19 @@ def login(data: LoginRequest, db: Database):
 
     now = datetime.now(UTC)
     token = jwt.encode(
-        {"sub": str(user.id), "iat": now, "exp": now + timedelta(hours=1)},
+        {"sub": str(user.id), "jti": str(uuid4()), "iat": now, "exp": now + timedelta(hours=1)},
         jwt_secret(),
         algorithm="HS256",
     )
     return {"access_token": token, "user": user}
+
+
+@router.post("/logout", status_code=204)
+def logout(claims: TokenClaims, db: Database):
+    db.execute(delete(RevokedToken).where(RevokedToken.expires_at <= int(datetime.now(UTC).timestamp())))
+    db.execute(
+        insert(RevokedToken)
+        .values(id=claims["jti"], expires_at=int(claims["exp"]))
+        .on_conflict_do_nothing(index_elements=[RevokedToken.id])
+    )
+    db.commit()

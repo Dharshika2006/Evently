@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from auth import AdminUser, CurrentUser, Database
 from database import utc_now
 from models import Event
-from schemas import AddSeatsRequest, EventInput, EventResponse, Price
+from schemas import AddSeatsRequest, DatabaseId, EventInput, EventResponse, Price
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -91,7 +91,7 @@ def create_event(data: EventInput, db: Database, user: AdminUser):
 
 
 @router.put("/{event_id}", response_model=EventResponse)
-def update_event(event_id: int, data: EventInput, db: Database, user: AdminUser):
+def update_event(event_id: DatabaseId, data: EventInput, db: Database, user: AdminUser):
     event = get_event(db, event_id)
     for field, value in data.database_values().items():
         setattr(event, field, value)
@@ -99,7 +99,7 @@ def update_event(event_id: int, data: EventInput, db: Database, user: AdminUser)
 
 
 @router.delete("/{event_id}", status_code=204)
-def delete_event(event_id: int, db: Database, user: AdminUser):
+def delete_event(event_id: DatabaseId, db: Database, user: AdminUser):
     event = get_event(db, event_id)
     db.delete(event)
     try:
@@ -111,7 +111,7 @@ def delete_event(event_id: int, db: Database, user: AdminUser):
 
 
 @router.post("/{event_id}/add-seats", response_model=EventResponse)
-def add_seats(event_id: int, data: AddSeatsRequest, db: Database, user: AdminUser):
+def add_seats(event_id: DatabaseId, data: AddSeatsRequest, db: Database, user: AdminUser):
     event = db.scalar(
         update(Event)
         .where(Event.id == event_id)

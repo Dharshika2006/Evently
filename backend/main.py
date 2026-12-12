@@ -1,7 +1,9 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import models  # Register model metadata.
 from auth import router as auth_router
@@ -16,6 +18,25 @@ def create_app(database_engine=engine):
     app.include_router(auth_router)
     app.include_router(events_router)
     app.include_router(bookings_router)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError):
+        if request.url.path.startswith("/api/auth/"):
+            # Authentication validation errors can otherwise include submitted credentials.
+            return JSONResponse(status_code=422, content={
+                "detail": [{"loc": ["body"], "msg": "Check the information you entered and try again.",
+                            "type": "invalid_auth_input"}],
+            })
+        detail = [
+            {
+                "loc": item["loc"][:1] if item["type"] == "extra_forbidden" else item["loc"],
+                "msg": "Invalid value" if item["type"] == "value_error" else item["msg"],
+                "type": item["type"],
+            }
+            for item in error.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": detail})
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=[os.getenv("EVENTLY_FRONTEND_ORIGIN", "http://localhost:5173")],

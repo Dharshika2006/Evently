@@ -2,13 +2,11 @@
 
 Evently is an event ticket booking system. Users can create an account, search upcoming events, reserve tickets, and cancel a reservation before the event starts. Admins can create, edit, and delete events and add seats.
 
-Each user can hold up to **six confirmed tickets per event**, even when booking across multiple orders. Cancelled tickets free up seats and restore the user's allowance. The booking dialog shows the remaining allowance and caps the quantity at the lower of that allowance and the available seats.
-
 ## Stack and architecture
 
 React, Vite, React Router, Tailwind CSS, and Lucide run the frontend. The frontend uses Fetch to call a FastAPI backend on Python 3.12. Pydantic validates API inputs, SQLAlchemy persists data in SQLite, and Pytest exercises the API using an isolated temporary database.
 
-FastAPI routers handle authentication, events, and bookings. Passwords are hashed with Argon2. Login issues a one-hour JWT, and the backend checks the current role in the database before admin operations.
+FastAPI routers handle authentication, events, and bookings. Passwords are hashed with Argon2. Login issues a one-hour JWT. The backend checks the user's current role for admin operations and revokes the current token on sign-out.
 
 ## Run locally on Windows
 
@@ -19,6 +17,7 @@ From the project root in PowerShell:
 ```powershell
 Copy-Item .env.example .env
 py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade "pip>=26.3.1"
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
@@ -58,6 +57,7 @@ Open [Evently](http://localhost:5173). Sign in with the credentials you set to a
 | Methods and paths | Access | Purpose |
 | --- | --- | --- |
 | `POST /api/auth/register`, `POST /api/auth/login` | Public | Create a regular account or obtain a token. |
+| `POST /api/auth/logout` | Signed in | Revoke the bearer token used by the current session. |
 | `GET /api/events`, `GET /api/events/search` | Signed in | List upcoming events or combine search filters. An admin can list past events with `include_past=true`. |
 | `POST /api/events`, `PUT /api/events/{id}`, `DELETE /api/events/{id}` | Admin | Create, update, or delete an event. |
 | `POST /api/events/{id}/add-seats` | Admin | Add seats with `{"seats": 5}`. |
@@ -78,9 +78,9 @@ Set-Location ..\frontend
 npm.cmd run build
 ```
 
-The latest run recorded **54 passed and 0 failed**, with **94% overall statement coverage** across the measured files, including tests. Application modules alone had **88% statement coverage**. The suite covers cumulative ticket limits, cancellation and restored allowance, concurrent booking requests, and booking totals at SQLite's integer boundary. One existing Starlette test-client deprecation warning remains.
+The latest run recorded 59 passed and 0 failed, with 94% overall statement coverage across the measured files, including tests. Application modules alone had 89% statement coverage, including the seed script.
 
-The Vite production build passed. Chrome checks covered registration, sign-in, filtering, booking limits, cancellation, admin actions, and responsive layouts.
+The Vite production build passed in both the project and a clean install. Chrome checks covered account switching, booking and cancellation, admin actions, responsive layouts, and recovery after restarting the API.
 
 [Open the generated Pytest report](test-report.html).
 
@@ -100,12 +100,13 @@ The Vite production build passed. Chrome checks covered registration, sign-in, f
 - Conditional database updates enforce seat availability and the user's allowance within the booking transaction. Concurrent cancellations can restore seats only once.
 - Events with any booking history return HTTP 409 on deletion. The foreign key preserves that history after cancellations.
 - The browser stores the JWT in session storage. JavaScript running on the same origin can read it, so a cross-site scripting vulnerability could expose it.
+- Sign-out requires the API to acknowledge revocation. If the API is unavailable, the browser shows an error and lets the user retry. Tokens issued before the revocation update require a new sign-in.
 - The project uses a single SQLite database and SQLAlchemy schema creation. Payments and production deployment are outside the assessment scope.
 
 ## My AI Usage
 
-I used ChatGPT and OpenAI Codex to support the development of Evently. AI helped me with project planning, technology selection, exploring UI designs and understanding the assessment requirements.
+I used OpenAI Codex as my coding assistant. I supplied the project specification and UI references, directed the design revisions, and reviewed proposed Git commits before approving them.
 
-During development, I guided the implementation of the frontend, backend APIs and test cases with AI assistance. I reviewed the code, tested the application locally, refined the user interface and used AI to help debug errors and handle edge cases such as concurrent bookings and booking-total overflow.
+Codex helped scaffold the React and FastAPI apps, write Pytest cases, implement the APIs and user interface, and verify the workflows in Chrome. For the six-ticket rule, Codex wrote and ran failing tests for repeated and concurrent bookings and reproduced the SQLite overflow. After I approved the test commit, Codex implemented the limit and overflow guard, then reran the full suite and production build.
 
-Using AI helped me save development time, improve code quality and gain a better understanding of test-driven development, particularly the Red-Green-Refactor approach.
+AI sped up implementation and helped surface edge cases. The test-first workflow made the effect of each change easier to judge. For example, the failing concurrency test showed that two requests could both succeed above the allowance. The passing test after the fix gave me a concrete way to verify that the database enforces the limit under concurrent requests.

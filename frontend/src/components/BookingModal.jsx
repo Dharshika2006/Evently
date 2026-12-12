@@ -25,6 +25,7 @@ export default function BookingModal({ event, onClose, onBooked }) {
   const [availability, setAvailability] = useState(null);
   const [availabilityError, setAvailabilityError] = useState("");
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [error, setError] = useState("");
   const cents = Math.round(Number(event.ticket_price) * 100);
   const availabilityPath = `/events/${event.id}/booking-availability`;
@@ -42,7 +43,8 @@ export default function BookingModal({ event, onClose, onBooked }) {
   }, [availabilityPath]);
 
   async function confirm() {
-    if (busy || selectedQuantity < 1) return;
+    if (inFlight.current || selectedQuantity < 1) return;
+    inFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -59,6 +61,7 @@ export default function BookingModal({ event, onClose, onBooked }) {
         setAvailabilityError("Availability could not be refreshed. Close and reopen this dialog to try again.");
       }
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -83,10 +86,8 @@ export default function BookingModal({ event, onClose, onBooked }) {
       {availability ? <>
         <p className="availability">{availability.seats_available} seats available</p>
         <p className="modal-description" role="status">
-          Limit: {availability.ticket_limit} tickets per person per event.{" "}
-          {availability.tickets_remaining === 0
-            ? "You’ve reached your limit."
-            : `You can book ${availability.tickets_remaining} more.`}
+          Limit: {availability.ticket_limit} tickets per person per event.
+          {availability.tickets_remaining === 0 && " You’ve reached your limit."}
         </p>
       </> : availabilityError
         ? <p className="error" role="alert">{availabilityError}</p>

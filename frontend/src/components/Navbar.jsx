@@ -5,7 +5,7 @@ export function Brand() {
   return <span className="brand"><Ticket size={25} aria-hidden="true" />evently<span>.</span></span>;
 }
 
-export default function Navbar({ user, onSignOut }) {
+export default function Navbar({ user, onSignOut, signingOut }) {
   return (
     <header className="site-header">
       <div className="shell header-inner">
@@ -18,7 +18,7 @@ export default function Navbar({ user, onSignOut }) {
         <div className="profile">
           <span className="avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span>
           <span className="profile-name">{user.name}</span>
-          <button className="icon-button" onClick={onSignOut} aria-label="Sign out" title="Sign out">
+          <button className="icon-button" onClick={onSignOut} disabled={signingOut} aria-label="Sign out" title="Sign out">
             <LogOut size={18} />
           </button>
         </div>

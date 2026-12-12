@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { api } from "../api";
 import { Brand } from "../components/Navbar";
@@ -7,11 +7,14 @@ export default function Auth({ onSignIn, expired }) {
   const [register, setRegister] = useState(false);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [error, setError] = useState("");
 
   async function submit(event) {
     event.preventDefault();
     const { name, email, password } = Object.fromEntries(new FormData(event.currentTarget));
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -23,6 +26,7 @@ export default function Auth({ onSignIn, expired }) {
     } catch (failure) {
       setError(failure.message);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

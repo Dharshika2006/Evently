@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, CalendarDays, Layers, Pencil, Plus, Ticket, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -18,6 +18,7 @@ export default function Admin() {
   const [refresh, setRefresh] = useState(0);
   const [action, setAction] = useState(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -41,6 +42,8 @@ export default function Admin() {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     const path = action.event ? `/events/${action.event.id}` : "/events";
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setActionError("");
     try {
@@ -68,6 +71,7 @@ export default function Admin() {
     } catch (failure) {
       setActionError(failure.message);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

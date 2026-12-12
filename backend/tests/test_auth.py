@@ -101,7 +101,7 @@ def test_admin_dependency_checks_token_expiration_and_database_role(client, db_s
     assert client.get("/test-admin", headers=headers).json() == {"role": "admin"}
 
     expired = jwt.encode(
-        {"sub": str(user_id), "exp": datetime.now(UTC) - timedelta(seconds=1)},
+        {"sub": str(user_id), "jti": "expired-test-token", "exp": datetime.now(UTC) - timedelta(seconds=1)},
         os.environ["EVENTLY_JWT_SECRET"],
         algorithm="HS256",
     )

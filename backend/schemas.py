@@ -2,7 +2,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
+from fastapi import Path
 from pydantic import AwareDatetime, BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+
+SQLITE_MAX_INTEGER = 2**63 - 1
+DatabaseId = Annotated[int, Path(ge=1, le=SQLITE_MAX_INTEGER)]
 
 
 class LoginRequest(BaseModel):

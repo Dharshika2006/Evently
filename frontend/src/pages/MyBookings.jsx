@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -13,6 +13,7 @@ export default function MyBookings() {
   const [now, setNow] = useState(Date.now);
   const [selected, setSelected] = useState(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -33,6 +34,8 @@ export default function MyBookings() {
   }, [refresh]);
 
   async function cancelBooking() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setActionError("");
     try {
@@ -43,6 +46,7 @@ export default function MyBookings() {
     } catch (failure) {
       setActionError(failure.message);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

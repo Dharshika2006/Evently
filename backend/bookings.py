@@ -9,11 +9,10 @@ from auth import CurrentUser, Database
 from database import utc_now
 from models import Booking, Event
 from schemas import (
-    TICKET_LIMIT, BookingAvailability, BookingRequest, BookingResponse, EventResponse,
+    SQLITE_MAX_INTEGER, TICKET_LIMIT, BookingAvailability, BookingRequest, BookingResponse, DatabaseId, EventResponse,
 )
 
 router = APIRouter(prefix="/api", tags=["bookings"])
-SQLITE_MAX_INTEGER = 2**63 - 1
 
 
 def confirmed_ticket_count(user_id: int, event_id: int):
@@ -36,7 +35,7 @@ def booking_response(booking):
 
 
 @router.get("/events/{event_id}/booking-availability", response_model=BookingAvailability)
-def booking_availability(event_id: int, db: Database, user: CurrentUser):
+def booking_availability(event_id: DatabaseId, db: Database, user: CurrentUser):
     result = db.execute(
         select(Event.seats_available, Event.date_time, confirmed_ticket_count(user.id, event_id))
         .where(Event.id == event_id)
@@ -51,7 +50,7 @@ def booking_availability(event_id: int, db: Database, user: CurrentUser):
 
 
 @router.post("/events/{event_id}/book", response_model=BookingResponse, status_code=201)
-def book_event(event_id: int, data: BookingRequest, db: Database, user: CurrentUser):
+def book_event(event_id: DatabaseId, data: BookingRequest, db: Database, user: CurrentUser):
     now = utc_now()
     confirmed = confirmed_ticket_count(user.id, event_id)
     max_unit_price = SQLITE_MAX_INTEGER // data.tickets
@@ -103,7 +102,7 @@ def my_bookings(db: Database, user: CurrentUser):
 
 
 @router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)
-def cancel_booking(booking_id: int, db: Database, user: CurrentUser):
+def cancel_booking(booking_id: DatabaseId, db: Database, user: CurrentUser):
     owner_booking = (Booking.id == booking_id, Booking.user_id == user.id)
     booking = db.scalar(
         update(Booking)
