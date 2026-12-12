@@ -12,6 +12,14 @@ MY_BOOKINGS = "/api/bookings/me"
 SQLITE_MAX_INTEGER = 2**63 - 1
 
 
+@pytest.mark.parametrize("event_id", [0, SQLITE_MAX_INTEGER + 1])
+def test_invalid_event_and_booking_ids_return_client_errors(client, login_as, event_id):
+    headers = login_as()
+    assert client.get(f"/api/events/{event_id}/booking-availability", headers=headers).status_code == 422
+    assert book(client, event_id, headers, tickets=1).status_code == 422
+    assert cancel(client, event_id, headers).status_code == 422
+
+
 @pytest.fixture
 def booking_case(login_as, seed_event):
     return seed_event("INDIE-01", seats=4), login_as()

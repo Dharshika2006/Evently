@@ -13,6 +13,28 @@ LOGIN = "/api/auth/login"
 USER = {"name": "Asha Rao", "email": "asha@example.com", "password": "Example-pass-42"}
 
 
+@pytest.mark.parametrize("path,password", [(REGISTER, "short"), (LOGIN, "test-value-" * 16)])
+def test_auth_validation_does_not_echo_submitted_values(client, path, password):
+    payload = {**USER, "password": password} if path == REGISTER else {
+        "email": USER["email"], "password": password,
+    }
+    response = client.post(path, json=payload)
+    assert response.status_code == 422
+    assert password not in response.text
+    assert all(set(error) <= {"loc", "msg", "type"} for error in response.json()["detail"])
+
+
+def test_logout_revokes_only_the_current_token(client, login_as):
+    first = login_as()
+    response = client.post(LOGIN, json={"email": USER["email"], "password": USER["password"]})
+    assert response.status_code == 200
+    second = {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+    assert client.post("/api/auth/logout", headers=first).status_code == 204
+    assert client.get("/api/events", headers=first).status_code == 401
+    assert client.get("/api/events", headers=second).status_code == 200
+
+
 def test_registration_and_login(client, db_session):
     registration = client.post(REGISTER, json=USER)
     assert registration.status_code == 201
