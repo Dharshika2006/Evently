@@ -52,6 +52,44 @@ npm.cmd run dev
 
 Open [Evently](http://localhost:5173). Sign in with the credentials you set to access Admin, or register to use the booking flow. Interactive API docs are available at [FastAPI Swagger UI](http://localhost:8000/docs).
 
+## Free demo hosting
+
+Deploy the frontend to Vercel Hobby and the API to a Render Free web service. The hosted demo uses a separate SQLite file. Use demo accounts and bookings only.
+
+**Render web service**
+
+| Setting | Value |
+| --- | --- |
+| Branch | `main` |
+| Root directory | `backend` |
+| Runtime and instance | Python 3.12 on Free |
+| Build command | `python -m pip install --upgrade "pip>=26.3.1" && python -m pip install -r requirements.txt` |
+| Start command | `python deploy.py` |
+| Health check path | `/api/health` |
+
+Set these variables in Render. Use the exact HTTPS Vercel production origin without a trailing slash. Render supplies `PORT`.
+
+| Variable | Value |
+| --- | --- |
+| `PYTHON_VERSION` | `3.12.16` |
+| `EVENTLY_DATABASE_URL` | `sqlite:////tmp/evently.sqlite3` |
+| `EVENTLY_FRONTEND_ORIGIN` | Your Vercel production origin, such as `https://your-evently.vercel.app` |
+| `EVENTLY_JWT_SECRET` | An independently generated random secret of at least 32 bytes |
+| `EVENTLY_ADMIN_EMAIL` | A dedicated demo admin email |
+| `EVENTLY_ADMIN_PASSWORD` | A strong random password of at least 16 characters |
+
+**Vercel project**
+
+Use `frontend` as the root directory, the Vite preset, `npm run build` as the build command, and `dist` as the output directory. Set the production `VITE_API_URL` to the Render HTTPS service URL followed by `/api`, then deploy. The SPA rewrite serves client-side routes after a refresh. Set the actual Vercel production origin on Render once both URLs are assigned. Store the JWT secret and admin password only on the backend.
+
+**Free-tier behavior**
+
+Render Free spins down after about 15 minutes of inactivity. The frontend waits for the API to respond and retries readiness checks for up to 90 seconds. Booking and other writes are sent once per submission. [Render Free limits](https://render.com/docs/free)
+
+Render's ephemeral filesystem can lose accounts, bookings, admin edits, and revocations on spin-down, restart, or deploy. Startup creates missing tables and seeds the configured admin and sample events. Each backend process uses a fresh signing key so sessions from before a reset cannot authenticate against reused account IDs. Sign in again after a restart and register again if the database was reset.
+
+Vercel Hobby is for personal, non-commercial use and has usage limits. [Vercel Hobby plan](https://vercel.com/docs/plans/hobby)
+
 ## API
 
 | Methods and paths | Access | Purpose |
@@ -101,7 +139,7 @@ The Vite production build passed in both the project and a clean install. Chrome
 - Events with any booking history return HTTP 409 on deletion. The foreign key preserves that history after cancellations.
 - The browser stores the JWT in session storage. JavaScript running on the same origin can read it, so a cross-site scripting vulnerability could expose it.
 - Sign-out requires the API to acknowledge revocation. If the API is unavailable, the browser shows an error and lets the user retry. Tokens issued before the revocation update require a new sign-in.
-- The project uses a single SQLite database and SQLAlchemy schema creation. Payments and production deployment are outside the assessment scope.
+- The project uses a single SQLite database and SQLAlchemy schema creation. The free deployment is a disposable demo.
 
 ## My AI Usage
 

@@ -19,6 +19,10 @@ def create_app(database_engine=engine):
     app.include_router(events_router)
     app.include_router(bookings_router)
 
+    @app.get("/api/health", include_in_schema=False)
+    def health():
+        return {"status": "ok"}
+
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):
         if request.url.path.startswith("/api/auth/"):
