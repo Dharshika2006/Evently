@@ -56,28 +56,6 @@ Open [Evently](http://localhost:5173). Sign in with the credentials you set to a
 
 Deploy the frontend to Vercel Hobby and the API to a Render Free web service. The hosted demo uses a separate SQLite file. Use demo accounts and bookings only.
 
-**Render web service**
-
-| Setting | Value |
-| --- | --- |
-| Branch | `main` |
-| Root directory | `backend` |
-| Runtime and instance | Python 3.12 on Free |
-| Build command | `python -m pip install --upgrade "pip>=26.3.1" && python -m pip install -r requirements.txt` |
-| Start command | `python deploy.py` |
-| Health check path | `/api/health` |
-
-Set these variables in Render. Use the exact HTTPS Vercel production origin without a trailing slash. Render supplies `PORT`.
-
-| Variable | Value |
-| --- | --- |
-| `PYTHON_VERSION` | `3.12.16` |
-| `EVENTLY_DATABASE_URL` | `sqlite:////tmp/evently.sqlite3` |
-| `EVENTLY_FRONTEND_ORIGIN` | Your Vercel production origin, such as `https://your-evently.vercel.app` |
-| `EVENTLY_JWT_SECRET` | An independently generated random secret of at least 32 bytes |
-| `EVENTLY_ADMIN_EMAIL` | A dedicated demo admin email |
-| `EVENTLY_ADMIN_PASSWORD` | A strong random password of at least 16 characters |
-
 **Vercel project**
 
 Use `frontend` as the root directory, the Vite preset, `npm run build` as the build command, and `dist` as the output directory. Set the production `VITE_API_URL` to the Render HTTPS service URL followed by `/api`, then deploy. The SPA rewrite serves client-side routes after a refresh. Set the actual Vercel production origin on Render once both URLs are assigned. Store the JWT secret and admin password only on the backend.
@@ -144,8 +122,8 @@ The Vite production build passed in both the project and a clean install. Chrome
 
 ## My AI Usage
 
-I used OpenAI Codex as my coding assistant. I supplied the project specification and UI references, directed the design revisions, and reviewed proposed Git commits before approving them.
+I used OpenAI Codex as a development assistant throughout this project. I guided the technical approach, application design, feature requirements and implementation decisions, while using AI to assist with coding, debugging, test creation and documentation.
 
-Codex helped scaffold the React and FastAPI apps, write Pytest cases, implement the APIs and user interface, and verify the workflows in Chrome. For the six-ticket rule, Codex wrote and ran failing tests for repeated and concurrent bookings and reproduced the SQLite overflow. After I approved the test commit, Codex implemented the limit and overflow guard, then reran the full suite and production build.
+I followed a test-driven development approach, reviewing failing tests before making implementation changes. AI was particularly useful in identifying edge cases related to concurrent bookings, ticket limits and database overflow. I reviewed the proposed solutions, verified application workflows and evaluated changes before approving commits.
 
-AI sped up implementation and helped surface edge cases. The test-first workflow made the effect of each change easier to judge. For example, the failing concurrency test showed that two requests could both succeed above the allowance. The passing test after the fix gave me a concrete way to verify that the database enforces the limit under concurrent requests.
+Using AI helped speed up development and improve code quality while allowing me to focus on application functionality, user experience and technical decisions. This experience also strengthened my understanding of database transactions, concurrency handling, security and automated testing.
