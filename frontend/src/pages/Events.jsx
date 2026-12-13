@@ -119,7 +119,7 @@ export default function Events({ signedIn }) {
           : events.length === 0 ? <div className="surface empty-state"><CalendarDays /><h3>No matching events</h3>
             <p>Try changing your filters or search terms.</p></div>
           : <div className="event-grid">{events.map((event) => (
-            <EventCard key={event.id} event={event} now={now} signedIn={signedIn}
+            <EventCard key={event.id} event={event} now={now}
               onBook={signedIn ? setSelected : () => navigate("/auth")} />
           ))}</div>}
       </section>
