@@ -5,11 +5,19 @@ import { api } from "../api";
 import { Brand } from "../components/Navbar";
 
 export default function Auth({ onSignIn, expired }) {
-  const [register, setRegister] = useState(false);
+  const [mode, setMode] = useState("user");
+  const register = mode === "register";
+  const admin = mode === "admin";
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const [error, setError] = useState("");
+
+  function switchMode(nextMode) {
+    setMode(nextMode);
+    setError("");
+    setVisible(false);
+  }
 
   async function submit(event) {
     event.preventDefault();
@@ -21,9 +29,14 @@ export default function Auth({ onSignIn, expired }) {
     try {
       if (register) {
         await api("/auth/register", { method: "POST", body: { name, email, password } });
-        setRegister(false);
+        setMode("user");
       }
-      onSignIn(await api("/auth/login", { method: "POST", body: { email, password } }));
+      const session = await api("/auth/login", { method: "POST", body: { email, password } });
+      if (admin && session.user.role !== "admin") {
+        setError("Use an administrator account here, or switch to user sign-in.");
+        return;
+      }
+      onSignIn(session);
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -37,11 +50,12 @@ export default function Auth({ onSignIn, expired }) {
       <Link to="/events" aria-label="Back to events"><Brand /></Link>
       <section className="surface auth-card">
         <div className="auth-intro">
-          <h1>{register ? "Create your account" : "Welcome back"}</h1>
-          <p>{register ? "Find your next experience with Evently." : "Sign in to discover your next event."}</p>
+          <h1>{admin ? "Admin sign-in" : register ? "Create your account" : "Welcome back"}</h1>
+          <p>{admin ? "Use your administrator account to manage events."
+            : register ? "Find your next experience with Evently." : "Sign in to discover your next event."}</p>
         </div>
         {expired && <p className="notice" role="status">Your session expired. Sign in again to continue.</p>}
-        <form onSubmit={submit} className="form-stack">
+        <form key={mode} onSubmit={submit} className="form-stack">
           {register && <label>Name<input name="name" autoComplete="name" required maxLength={100} /></label>}
           <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required /></label>
           <div>
@@ -56,15 +70,22 @@ export default function Auth({ onSignIn, expired }) {
           </div>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="button primary" disabled={busy}>
-            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
+            {busy ? "Please wait…" : admin ? "Sign in as admin" : register ? "Create account" : "Sign in"}
           </button>
         </form>
-        <p className="auth-switch">
-          {register ? "Already have an account? " : "New here? "}
-          <button className="text-button" disabled={busy} onClick={() => {
-            setRegister(!register); setError(""); setVisible(false);
-          }}>{register ? "Sign in" : "Create an account"}</button>
-        </p>
+        {admin ? <p className="auth-switch">
+          <button className="text-button" disabled={busy} onClick={() => switchMode("user")}>Back to user sign-in</button>
+        </p> : <>
+          <p className="auth-switch">
+            {register ? "Already have an account? " : "New here? "}
+            <button className="text-button" disabled={busy} onClick={() => switchMode(register ? "user" : "register")}>
+              {register ? "Sign in" : "Create an account"}
+            </button>
+          </p>
+          {!register && <p className="auth-switch">
+            <button className="text-button" disabled={busy} onClick={() => switchMode("admin")}>Admin sign-in</button>
+          </p>}
+        </>}
       </section>
     </main>
   );
