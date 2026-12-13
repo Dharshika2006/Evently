@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, CalendarDays, Search, Ticket } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { api } from "../api";
 import EventCard from "../components/EventCard";
 import BookingModal from "../components/BookingModal";
@@ -7,7 +8,7 @@ import festival from "../assets/events/festival.jpg";
 
 const emptyFilters = { term: "", category: "", days: "", price: "" };
 
-function searchPath({ term, category, days, price }) {
+function searchParams({ term, category, days, price }) {
   const params = new URLSearchParams();
   if (term.trim()) params.set("q", term.trim());
   if (category) params.set("category", category);
@@ -22,10 +23,11 @@ function searchPath({ term, category, days, price }) {
     if (min) params.set("min_price", min);
     if (max) params.set("max_price", max);
   }
-  return `/events/search?${params}`;
+  return params;
 }
 
-export default function Events() {
+export default function Events({ signedIn }) {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState(emptyFilters);
   const [categories, setCategories] = useState([]);
   const [events, setEvents] = useState([]);
@@ -38,11 +40,11 @@ export default function Events() {
 
   useEffect(() => {
     const controller = new AbortController();
-    api("/events", { signal: controller.signal })
+    api(signedIn ? "/events" : "/events/catalog", { signal: controller.signal })
       .then((items) => setCategories([...new Set(items.map((event) => event.category))].sort()))
       .catch((failure) => { if (failure.name !== "AbortError") setCategories([]); });
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, signedIn]);
 
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 15000);
@@ -55,7 +57,8 @@ export default function Events() {
     setError("");
     const timer = setTimeout(async () => {
       try {
-        const items = await api(searchPath(filters), { signal: controller.signal });
+        const path = signedIn ? "/events/search" : "/events/catalog";
+        const items = await api(`${path}?${searchParams(filters)}`, { signal: controller.signal });
         if (!controller.signal.aborted) setEvents(items);
       } catch (failure) {
         if (!controller.signal.aborted) setError(failure.message);
@@ -64,7 +67,7 @@ export default function Events() {
       }
     }, 180);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [filters, refresh]);
+  }, [filters, refresh, signedIn]);
 
   function changeFilter(event) {
     setFilters({ ...filters, [event.target.name]: event.target.value });
@@ -115,7 +118,10 @@ export default function Events() {
             <button className="button secondary" onClick={() => setRefresh(refresh + 1)}>Try again</button></div>
           : events.length === 0 ? <div className="surface empty-state"><CalendarDays /><h3>No matching events</h3>
             <p>Try changing your filters or search terms.</p></div>
-          : <div className="event-grid">{events.map((event) => <EventCard key={event.id} event={event} now={now} onBook={setSelected} />)}</div>}
+          : <div className="event-grid">{events.map((event) => (
+            <EventCard key={event.id} event={event} now={now} signedIn={signedIn}
+              onBook={signedIn ? setSelected : () => navigate("/auth")} />
+          ))}</div>}
       </section>
       {selected && <BookingModal event={selected} onClose={() => {
         setSelected(null);

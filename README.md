@@ -96,6 +96,7 @@ Vercel Hobby is for personal, non-commercial use and has usage limits. [Vercel H
 | --- | --- | --- |
 | `POST /api/auth/register`, `POST /api/auth/login` | Public | Create a regular account or obtain a token. |
 | `POST /api/auth/logout` | Signed in | Revoke the bearer token used by the current session. |
+| `GET /api/events/catalog` | Public | Browse and filter upcoming events before signing in. |
 | `GET /api/events`, `GET /api/events/search` | Signed in | List upcoming events or combine search filters. An admin can list past events with `include_past=true`. |
 | `POST /api/events`, `PUT /api/events/{id}`, `DELETE /api/events/{id}` | Admin | Create, update, or delete an event. |
 | `POST /api/events/{id}/add-seats` | Admin | Add seats with `{"seats": 5}`. |

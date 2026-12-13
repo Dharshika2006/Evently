@@ -29,6 +29,19 @@ def test_event_routes_require_authentication(client, method, path):
     assert client.request(method, path).status_code == 401
 
 
+def test_guest_catalog_lists_and_searches_only_upcoming_events(client, seed_event):
+    seed_event("FIRST", days=2)
+    seed_event("PAST", days=-1)
+    seed_event("SECOND", name="Tech Summit", category="Conference", days=4)
+
+    response = client.get(f"{EVENTS}/catalog", params={"include_past": True})
+    assert response.status_code == 200
+    assert [event["event_code"] for event in response.json()] == ["FIRST", "SECOND"]
+    filtered = client.get(f"{EVENTS}/catalog", params={"q": "tech", "category": "conference"})
+    assert filtered.status_code == 200
+    assert [event["event_code"] for event in filtered.json()] == ["SECOND"]
+
+
 def test_regular_user_cannot_manage_events(client, login_as, event_payload):
     headers = login_as()
     assert client.post(EVENTS, json=event_payload, headers=headers).status_code == 403

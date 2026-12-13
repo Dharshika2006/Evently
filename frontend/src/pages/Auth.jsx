@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Brand } from "../components/Navbar";
 
@@ -33,7 +34,7 @@ export default function Auth({ onSignIn, expired }) {
 
   return (
     <main className="auth-layout">
-      <Brand />
+      <Link to="/events" aria-label="Back to events"><Brand /></Link>
       <section className="surface auth-card">
         <div className="auth-intro">
           <h1>{register ? "Create your account" : "Welcome back"}</h1>

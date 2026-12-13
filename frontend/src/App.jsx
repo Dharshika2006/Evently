@@ -53,18 +53,18 @@ export default function App() {
       <Route path="/auth" element={user
         ? <Navigate to={home} replace />
         : <Auth onSignIn={updateSession} expired={expired} />} />
-      <Route element={user
-        ? <>
+      <Route element={
+        <>
           <Navbar user={user} onSignOut={signOut} signingOut={signingOut} />
           {signOutError && <p className="shell error" role="alert">{signOutError}</p>}
-          <Outlet key={user.id} />
-        </>
-        : <Navigate to="/auth" replace />}>
-        <Route path="/events" element={<Events />} />
-        <Route path="/bookings" element={<MyBookings />} />
-        <Route path="/admin" element={user?.role === "admin" ? <Admin /> : <Navigate to="/events" replace />} />
+          <Outlet key={user?.id ?? "guest"} />
+        </>}>
+        <Route path="/events" element={<Events signedIn={Boolean(user)} />} />
+        <Route path="/bookings" element={user ? <MyBookings /> : <Navigate to="/auth" replace />} />
+        <Route path="/admin" element={!user ? <Navigate to="/auth" replace />
+          : user.role === "admin" ? <Admin /> : <Navigate to="/events" replace />} />
       </Route>
-      <Route path="*" element={<Navigate to={user ? home : "/auth"} replace />} />
+      <Route path="*" element={<Navigate to="/events" replace />} />
     </Routes>
   );
 }

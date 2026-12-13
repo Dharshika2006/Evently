@@ -12,16 +12,16 @@ export default function Navbar({ user, onSignOut, signingOut }) {
         <Link to="/events" aria-label="Evently home"><Brand /></Link>
         <nav aria-label="Main navigation" className="main-nav">
           <NavLink to="/events">Explore events</NavLink>
-          <NavLink to="/bookings">My bookings</NavLink>
-          {user.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
+          {user && <NavLink to="/bookings">My bookings</NavLink>}
+          {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
         </nav>
-        <div className="profile">
+        {user ? <div className="profile">
           <span className="avatar" aria-hidden="true">{user.name.trim().charAt(0).toUpperCase()}</span>
           <span className="profile-name">{user.name}</span>
           <button className="icon-button" onClick={onSignOut} disabled={signingOut} aria-label="Sign out" title="Sign out">
             <LogOut size={18} />
           </button>
-        </div>
+        </div> : <div className="profile"><Link className="button primary" to="/auth">Sign in</Link></div>}
       </div>
     </header>
   );

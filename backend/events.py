@@ -1,11 +1,11 @@
 from datetime import UTC
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import AwareDatetime
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
-from auth import AdminUser, CurrentUser, Database
+from auth import AdminUser, CurrentUser, Database, current_user
 from database import utc_now
 from models import Event
 from schemas import AddSeatsRequest, DatabaseId, EventInput, EventResponse, Price
@@ -47,9 +47,10 @@ def list_events(db: Database, user: CurrentUser, include_past: bool = False):
     return event_results(db, query)
 
 
-@router.get("/search", response_model=list[EventResponse])
+@router.get("/search", response_model=list[EventResponse], dependencies=[Depends(current_user)])
+@router.get("/catalog", response_model=list[EventResponse])
 def search_events(
-    db: Database, user: CurrentUser, q: str = "", name: str = "", venue: str = "",
+    db: Database, q: str = "", name: str = "", venue: str = "",
     category: str = "", date_from: AwareDatetime | None = None,
     date_to: AwareDatetime | None = None, min_price: Price | None = None,
     max_price: Price | None = None,

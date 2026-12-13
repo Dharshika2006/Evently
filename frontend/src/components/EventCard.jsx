@@ -38,7 +38,7 @@ export function EventArtwork({ category, eventCode, small = false }) {
   );
 }
 
-export default function EventCard({ event, onBook, now }) {
+export default function EventCard({ event, onBook, now, signedIn }) {
   const date = new Date(event.date_time);
   const started = date.getTime() <= now;
   const soldOut = event.seats_available === 0;
@@ -66,7 +66,7 @@ export default function EventCard({ event, onBook, now }) {
       <div className="event-footer">
         <strong>{money(event.ticket_price)}</strong>
         <button className="button primary" disabled={started || soldOut} onClick={() => onBook(event)}>
-          {started ? "Unavailable" : soldOut ? "Sold out" : "Book tickets"}
+          {started ? "Unavailable" : soldOut ? "Sold out" : signedIn ? "Book tickets" : "Sign in to book"}
           {!started && !soldOut && <ArrowUpRight aria-hidden="true" size={14} />}
         </button>
       </div>
